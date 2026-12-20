@@ -1,5 +1,5 @@
 
-from getpass import getpass
+import os
 
 from sqlalchemy import select
 
@@ -15,40 +15,32 @@ FACULTY_PROFILE_EMAIL = "anita.sharma@schedulix.edu"
 FACULTY_PROFILE_NAME = "Dr. Anita Sharma"
 
 
-def read_password(label: str) -> str:
-    while True:
-        password = getpass(
-            f"Enter {label} password (minimum 12 characters): "
-        )
-        confirmation = getpass(f"Confirm {label} password: ")
-
-        if password != confirmation:
-            print("Passwords do not match. Try again.")
-            continue
-
-        if len(password) < 12:
-            print("Password must contain at least 12 characters.")
-            continue
-
-        return password
-
-
 def main() -> None:
-    admin_password = read_password("DEMO ADMIN")
-    faculty_password = read_password("DEMO FACULTY")
+    admin_password = os.environ.get("DEMO_ADMIN_PASSWORD", "")
+    faculty_password = os.environ.get("DEMO_FACULTY_PASSWORD", "")
+
+    if len(admin_password) < 12 or len(faculty_password) < 12:
+        raise RuntimeError(
+            "DEMO_ADMIN_PASSWORD and DEMO_FACULTY_PASSWORD "
+            "must both be configured with at least 12 characters."
+        )
 
     db = SessionLocal()
 
     try:
-        existing_emails = db.scalars(
-            select(User.email).where(
+        existing_users = db.scalars(
+            select(User).where(
                 User.email.in_([ADMIN_EMAIL, FACULTY_LOGIN_EMAIL])
             )
         ).all()
 
-        if existing_emails:
+        if len(existing_users) == 2:
+            print("Both public demo accounts already exist. No changes made.")
+            return
+
+        if existing_users:
             raise RuntimeError(
-                f"Demo accounts already exist: {existing_emails}"
+                "Only one demo account exists. Manual verification is required."
             )
 
         faculty = db.scalar(
@@ -60,7 +52,7 @@ def main() -> None:
         if faculty is None:
             raise RuntimeError(
                 "Dr. Anita Sharma was not found. "
-                "Seed the sample faculty data first."
+                "Complete sample data seeding first."
             )
 
         if (
@@ -69,38 +61,35 @@ def main() -> None:
             or faculty.user_account is not None
         ):
             raise RuntimeError(
-                "Faculty profile validation failed. "
+                "Faculty profile verification failed. "
                 "No demo accounts were created."
             )
 
-        db.add_all(
-            [
-                User(
-                    email=ADMIN_EMAIL,
-                    full_name="Demo Administrator",
-                    password_hash=hash_password(admin_password),
-                    role="admin",
-                    faculty_id=None,
-                    is_active=True,
-                ),
-                User(
-                    email=FACULTY_LOGIN_EMAIL,
-                    full_name="Demo Faculty",
-                    password_hash=hash_password(faculty_password),
-                    role="faculty",
-                    faculty_id=faculty.id,
-                    is_active=True,
-                ),
-            ]
-        )
+        db.add_all([
+            User(
+                email=ADMIN_EMAIL,
+                full_name="Demo Administrator",
+                password_hash=hash_password(admin_password),
+                role="admin",
+                faculty_id=None,
+                is_active=True,
+            ),
+            User(
+                email=FACULTY_LOGIN_EMAIL,
+                full_name="Demo Faculty",
+                password_hash=hash_password(faculty_password),
+                role="faculty",
+                faculty_id=faculty.id,
+                is_active=True,
+            ),
+        ])
 
         db.commit()
 
-        print("\nPublic demo accounts created successfully.")
+        print("Both public demo accounts created successfully.")
         print(f"Admin login: {ADMIN_EMAIL}")
         print(f"Faculty login: {FACULTY_LOGIN_EMAIL}")
-        print(f"Faculty profile: {FACULTY_PROFILE_NAME}")
-        print("Passwords were not displayed or saved.")
+        print("Passwords were not printed or stored in plaintext.")
 
     except Exception:
         db.rollback()
