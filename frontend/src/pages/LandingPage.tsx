@@ -219,6 +219,8 @@ const ROLE_BENEFITS = [
 
 export function LandingPage(): React.ReactElement {
   const [motionPaused, setMotionPaused] = useState(false);
+  const demoAdminPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD ?? '';
+  const demoFacultyPassword = import.meta.env.VITE_DEMO_FACULTY_PASSWORD ?? '';
 
   // Fallback reveal observer when CSS scroll-driven animation-timeline is unavailable
   useEffect(() => {
@@ -349,6 +351,109 @@ export function LandingPage(): React.ReactElement {
                 onToggleMotion={() => setMotionPaused((prev) => !prev)}
               />
             </div>
+          </div>
+        </section>
+
+        {/* ================= LIVE DEMO SECTION ================= */}
+        <section
+          id="live-demo"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-20"
+        >
+          <div className="sl-reveal sl-glass rounded-[2rem] border border-cyan-400/25 p-6 sm:p-10">
+            <div className="text-center max-w-2xl mx-auto mb-10 space-y-3">
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Public Demo Access
+              </div>
+
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-white">
+                Try the Live Schedulix Demo
+              </h2>
+
+              <p className="text-sm sm:text-base text-slate-300">
+                Explore the Administrator and Faculty portals using the demo
+                credentials below. No registration required.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Administrator Demo */}
+              <article className="rounded-3xl border border-violet-400/30 bg-violet-500/[0.07] p-6 space-y-5">
+                <div className="flex items-center gap-3">
+                  <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white">
+                    <ShieldCheck className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white">Administrator Demo</h3>
+                    <p className="text-xs text-violet-300">Full Admin Portal</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 text-sm">
+                  <div>
+                    <p className="text-xs text-slate-400 mb-1">Email</p>
+                    <p className="text-slate-100 font-mono break-all">
+                      demo.admin@schedulix.edu
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-400 mb-1">Password</p>
+                    <p className="text-slate-100 font-mono break-all">
+                      {demoAdminPassword || 'Demo password unavailable'}
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  to="/admin/login"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 px-5 py-3 font-semibold text-white transition-all min-h-[48px]"
+                >
+                  Login as Administrator
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </article>
+
+              {/* Faculty Demo */}
+              <article className="rounded-3xl border border-cyan-400/30 bg-cyan-500/[0.07] p-6 space-y-5">
+                <div className="flex items-center gap-3">
+                  <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center text-white">
+                    <UserCheck className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white">Faculty Demo</h3>
+                    <p className="text-xs text-cyan-300">Faculty Portal</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 text-sm">
+                  <div>
+                    <p className="text-xs text-slate-400 mb-1">Email</p>
+                    <p className="text-slate-100 font-mono break-all">
+                      demo.faculty@schedulix.edu
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-400 mb-1">Password</p>
+                    <p className="text-slate-100 font-mono break-all">
+                      {demoFacultyPassword || 'Demo password unavailable'}
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  to="/faculty/login"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-400 hover:to-cyan-500 px-5 py-3 font-semibold text-white transition-all min-h-[48px]"
+                >
+                  Login as Faculty
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </article>
+            </div>
+
+            <p className="text-center text-xs text-amber-300/90 mt-7">
+              Shared public demo accounts: changes may be visible to other visitors.
+              Please do not enter personal or confidential information.
+            </p>
           </div>
         </section>
 

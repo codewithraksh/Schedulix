@@ -33,20 +33,12 @@ def main() -> None:
     db = SessionLocal()
 
     try:
-        existing_users = db.scalars(
-            select(User).where(
-                User.email.in_([ADMIN_EMAIL, FACULTY_LOGIN_EMAIL])
-            )
-        ).all()
-
-        if len(existing_users) == 2:
-            print("Both public demo accounts already exist. No changes made.")
-            return
-
-        if existing_users:
-            raise RuntimeError(
-                "Only one demo account exists. Manual verification is required."
-            )
+        admin = db.scalar(
+            select(User).where(User.email == ADMIN_EMAIL)
+        )
+        demo_faculty = db.scalar(
+            select(User).where(User.email == FACULTY_LOGIN_EMAIL)
+        )
 
         faculty = db.scalar(
             select(Faculty).where(
@@ -63,35 +55,62 @@ def main() -> None:
         if (
             faculty.name != FACULTY_PROFILE_NAME
             or faculty.status != "active"
-            or faculty.user_account is not None
         ):
             raise RuntimeError(
-                "Faculty profile verification failed. "
-                "No demo accounts were created."
+                "Faculty profile verification failed."
             )
 
-        db.add_all([
-            User(
+        if admin is not None:
+            if admin.role != "admin" or admin.faculty_id is not None:
+                raise RuntimeError(
+                    "Existing admin account validation failed."
+                )
+            if not admin.is_active:
+                raise RuntimeError("Admin demo account is inactive.")
+
+        if demo_faculty is not None:
+            if (
+                demo_faculty.role != "faculty"
+                or demo_faculty.faculty_id != faculty.id
+            ):
+                raise RuntimeError(
+                    "Existing faculty demo account validation failed."
+                )
+            if not demo_faculty.is_active:
+                raise RuntimeError("Faculty demo account is inactive.")
+
+        if demo_faculty is None and faculty.user_account is not None:
+            raise RuntimeError(
+                "Faculty profile is already linked to another account."
+            )
+
+        if admin is None:
+            admin = User(
                 email=ADMIN_EMAIL,
                 full_name="Demo Administrator",
-                password_hash=hash_password(admin_password),
                 role="admin",
                 faculty_id=None,
                 is_active=True,
-            ),
-            User(
+            )
+            db.add(admin)
+
+        if demo_faculty is None:
+            demo_faculty = User(
                 email=FACULTY_LOGIN_EMAIL,
                 full_name="Demo Faculty",
-                password_hash=hash_password(faculty_password),
                 role="faculty",
                 faculty_id=faculty.id,
                 is_active=True,
-            ),
-        ])
+            )
+            db.add(demo_faculty)
+
+        # Apply the configured demo passwords on every startup.
+        admin.password_hash = hash_password(admin_password)
+        demo_faculty.password_hash = hash_password(faculty_password)
 
         db.commit()
 
-        print("Both public demo accounts created successfully.")
+        print("Both public demo accounts are ready.")
         print(f"Admin login: {ADMIN_EMAIL}")
         print(f"Faculty login: {FACULTY_LOGIN_EMAIL}")
         print("Passwords were not printed or stored in plaintext.")
