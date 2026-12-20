@@ -1,3 +1,9 @@
+## 🚀 Live Demo
+
+**Live Application:** https://schedulix-frontend-788h.onrender.com
+
+**Backend API:** https://schedulix-backend-b8aj.onrender.com/docs
+
 # Schedulix — Intelligent Academic Timetable & Room Conflict Resolution Engine
 
 Schedulix is a full-stack academic scheduling, role-based timetable portal, and dynamic conflict resolution platform powered by **Google OR-Tools CP-SAT**, **FastAPI**, **SQLAlchemy / local SQLite**, and **React + TypeScript**. Every scheduling decision, hard-constraint check, manual edit validation, conflict recovery proposal, and request approval is executed authoritatively on the Python backend.
