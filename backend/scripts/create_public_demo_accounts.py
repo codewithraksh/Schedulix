@@ -1,7 +1,12 @@
 
 import os
+import sys
+from pathlib import Path
 
 from sqlalchemy import select
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND_DIR))
 
 from app.core.security import hash_password
 from app.database.session import SessionLocal
