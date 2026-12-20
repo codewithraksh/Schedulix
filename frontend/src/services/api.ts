@@ -80,6 +80,8 @@ export const schedulixApi = {
   // Authentication
   login: (data: { email: string; password: string; expected_role?: UserRole }) =>
     apiClient.post<TokenResponse>('/auth/login', data).then((r) => r.data),
+  demoLogin: (role: UserRole) =>
+    apiClient.post<TokenResponse>('/auth/demo-login', { role }).then((r) => r.data),
   getMe: () => apiClient.get<AuthUser>('/auth/me').then((r) => r.data),
   logout: () => apiClient.post<{ logged_out: boolean }>('/auth/logout').then((r) => r.data),
 

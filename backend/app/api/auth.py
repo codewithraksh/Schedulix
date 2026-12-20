@@ -1,6 +1,8 @@
-from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends
+from datetime import datetime, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Body, Depends
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.auth import get_current_user
@@ -12,6 +14,11 @@ from app.schemas.auth import LoginRequest, TokenResponse, UserRead
 from app.services.audit_service import record_audit_log
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
+
+DEMO_ACCOUNTS = {
+    "admin": "demo.admin@schedulix.edu",
+    "faculty": "demo.faculty@schedulix.edu",
+}
 
 
 def _serialize_user(user: User) -> UserRead:
@@ -32,6 +39,16 @@ def _serialize_user(user: User) -> UserRead:
     )
 
 
+def _issue_token(user: User) -> TokenResponse:
+    token = create_access_token(
+        user_id=user.id,
+        role=user.role,
+        email=user.email,
+        faculty_id=user.faculty_id,
+    )
+    return TokenResponse(access_token=token, user=_serialize_user(user))
+
+
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     """Authenticate an administrator or faculty user and issue a signed Bearer token."""
@@ -42,10 +59,14 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
         .filter(User.email == email)
         .first()
     )
+
     if not user or not verify_password(payload.password, user.password_hash):
         raise UnauthorizedError("Invalid email or password.")
+
     if not user.is_active:
-        raise UnauthorizedError("This account has been deactivated. Contact an administrator.")
+        raise UnauthorizedError(
+            "This account has been deactivated. Contact an administrator."
+        )
 
     if payload.expected_role and user.role != payload.expected_role:
         raise ForbiddenError(
@@ -54,9 +75,13 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
 
     if user.role == "faculty":
         if not user.faculty_id or not user.faculty:
-            raise ForbiddenError("Faculty user is not linked to an active faculty profile.")
+            raise ForbiddenError(
+                "Faculty user is not linked to an active faculty profile."
+            )
         if user.faculty.status != "active":
-            raise UnauthorizedError("This faculty profile is inactive. Contact an administrator.")
+            raise UnauthorizedError(
+                "This faculty profile is inactive. Contact an administrator."
+            )
 
     user.last_login_at = datetime.now(timezone.utc)
     record_audit_log(
@@ -70,13 +95,51 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
     db.commit()
     db.refresh(user)
 
-    token = create_access_token(
-        user_id=user.id,
-        role=user.role,
-        email=user.email,
-        faculty_id=user.faculty_id,
+    return _issue_token(user)
+
+
+@router.post("/demo-login", response_model=TokenResponse)
+def demo_login(
+    role: Literal["admin", "faculty"] = Body(..., embed=True),
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    """Sign in to one of the fixed public demonstration accounts."""
+    email = DEMO_ACCOUNTS[role]
+
+    user = (
+        db.query(User)
+        .options(joinedload(User.faculty).joinedload(Faculty.department))
+        .filter(User.email == email)
+        .first()
     )
-    return TokenResponse(access_token=token, user=_serialize_user(user))
+
+    if not user or user.role != role:
+        raise UnauthorizedError("This demo account is currently unavailable.")
+
+    if not user.is_active:
+        raise UnauthorizedError("This demo account is currently inactive.")
+
+    if role == "faculty":
+        if not user.faculty_id or not user.faculty:
+            raise ForbiddenError(
+                "The demo faculty account is not linked to a faculty profile."
+            )
+        if user.faculty.status != "active":
+            raise UnauthorizedError("The demo faculty profile is inactive.")
+
+    user.last_login_at = datetime.now(timezone.utc)
+    record_audit_log(
+        db,
+        entity_type="auth",
+        entity_id=user.id,
+        action="demo_login",
+        actor=user.email,
+        summary=f"Public {role} demo login: {user.email}",
+    )
+    db.commit()
+    db.refresh(user)
+
+    return _issue_token(user)
 
 
 @router.get("/me", response_model=UserRead)
@@ -95,7 +158,10 @@ def get_me(
 
 
 @router.post("/logout")
-def logout(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
+def logout(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
     """Record user logout event for audit visibility."""
     record_audit_log(
         db,

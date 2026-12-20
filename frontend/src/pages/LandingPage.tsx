@@ -1,5 +1,6 @@
+
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -24,6 +25,9 @@ import {
 import '../styles/landing.css';
 import { LandingNavbar } from '../components/landing/LandingNavbar';
 import { Hero3DVisual } from '../components/landing/Hero3DVisual';
+import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
+import { extractApiError } from '../services/api';
 
 const MANUAL_PROBLEMS = [
   {
@@ -219,8 +223,48 @@ const ROLE_BENEFITS = [
 
 export function LandingPage(): React.ReactElement {
   const [motionPaused, setMotionPaused] = useState(false);
-  const demoAdminPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD ?? '';
-  const demoFacultyPassword = import.meta.env.VITE_DEMO_FACULTY_PASSWORD ?? '';
+  const [demoLoginRole, setDemoLoginRole] = useState<'admin' | 'faculty' | null>(null);
+
+  const navigate = useNavigate();
+  const { login } = useAuth();
+  const { notify } = useToast();
+
+  const handleDemoLogin = async (role: 'admin' | 'faculty') => {
+    if (demoLoginRole !== null) return;
+
+    const password =
+      role === 'admin'
+        ? import.meta.env.VITE_DEMO_ADMIN_PASSWORD
+        : import.meta.env.VITE_DEMO_FACULTY_PASSWORD;
+
+    if (!password) {
+      notify('error', 'Demo unavailable', 'Demo login is not configured.');
+      return;
+    }
+
+    setDemoLoginRole(role);
+
+    try {
+      const email =
+        role === 'admin'
+          ? 'demo.admin@schedulix.edu'
+          : 'demo.faculty@schedulix.edu';
+
+      await login(email, password, role);
+
+      notify('success', 'Demo login successful', 'Welcome to Schedulix!');
+
+      navigate(
+        role === 'admin' ? '/admin/dashboard' : '/faculty/dashboard',
+        { replace: true }
+      );
+    } catch (error) {
+      const message = extractApiError(error).message;
+      notify('error', 'Demo login failed', message);
+    } finally {
+      setDemoLoginRole(null);
+    }
+  };
 
   // Fallback reveal observer when CSS scroll-driven animation-timeline is unavailable
   useEffect(() => {
@@ -371,8 +415,8 @@ export function LandingPage(): React.ReactElement {
               </h2>
 
               <p className="text-sm sm:text-base text-slate-300">
-                Explore the Administrator and Faculty portals using the demo
-                credentials below. No registration required.
+                Explore the Administrator and Faculty portals instantly.
+                No registration or manual sign-in required.
               </p>
             </div>
 
@@ -384,33 +428,24 @@ export function LandingPage(): React.ReactElement {
                     <ShieldCheck className="w-6 h-6" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-white">Administrator Demo</h3>
+                    <h3 className="text-lg font-bold text-white">
+                      Administrator Demo
+                    </h3>
                     <p className="text-xs text-violet-300">Full Admin Portal</p>
                   </div>
                 </div>
 
-                <div className="space-y-3 text-sm">
-                  <div>
-                    <p className="text-xs text-slate-400 mb-1">Email</p>
-                    <p className="text-slate-100 font-mono break-all">
-                      demo.admin@schedulix.edu
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-400 mb-1">Password</p>
-                    <p className="text-slate-100 font-mono break-all">
-                      {demoAdminPassword || 'Demo password unavailable'}
-                    </p>
-                  </div>
-                </div>
-
-                <Link
-                  to="/admin/login"
-                  className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 px-5 py-3 font-semibold text-white transition-all min-h-[48px]"
+                <button
+                  type="button"
+                  onClick={() => void handleDemoLogin('admin')}
+                  disabled={demoLoginRole !== null}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 disabled:opacity-60 disabled:cursor-not-allowed px-5 py-3 font-semibold text-white transition-all min-h-[48px]"
                 >
-                  Login as Administrator
+                  {demoLoginRole === 'admin'
+                    ? 'Signing in...'
+                    : 'Login as Administrator'}
                   <ArrowRight className="w-4 h-4" />
-                </Link>
+                </button>
               </article>
 
               {/* Faculty Demo */}
@@ -425,28 +460,17 @@ export function LandingPage(): React.ReactElement {
                   </div>
                 </div>
 
-                <div className="space-y-3 text-sm">
-                  <div>
-                    <p className="text-xs text-slate-400 mb-1">Email</p>
-                    <p className="text-slate-100 font-mono break-all">
-                      demo.faculty@schedulix.edu
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-400 mb-1">Password</p>
-                    <p className="text-slate-100 font-mono break-all">
-                      {demoFacultyPassword || 'Demo password unavailable'}
-                    </p>
-                  </div>
-                </div>
-
-                <Link
-                  to="/faculty/login"
-                  className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-400 hover:to-cyan-500 px-5 py-3 font-semibold text-white transition-all min-h-[48px]"
+                <button
+                  type="button"
+                  onClick={() => void handleDemoLogin('faculty')}
+                  disabled={demoLoginRole !== null}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-400 hover:to-cyan-500 disabled:opacity-60 disabled:cursor-not-allowed px-5 py-3 font-semibold text-white transition-all min-h-[48px]"
                 >
-                  Login as Faculty
+                  {demoLoginRole === 'faculty'
+                    ? 'Signing in...'
+                    : 'Login as Faculty'}
                   <ArrowRight className="w-4 h-4" />
-                </Link>
+                </button>
               </article>
             </div>
 
@@ -552,7 +576,6 @@ export function LandingPage(): React.ReactElement {
                   key={feat.title}
                   className="sl-glass-card rounded-3xl p-5 flex flex-col justify-between relative overflow-hidden group"
                 >
-                  {/* Mini 3D Decorative Layered Accent */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute -top-5 -right-5 h-20 w-20 rounded-2xl border border-white/10 bg-gradient-to-br from-indigo-500/15 to-cyan-500/5 rotate-12 transition-transform duration-300 group-hover:rotate-45 group-hover:scale-110"
@@ -608,7 +631,6 @@ export function LandingPage(): React.ReactElement {
             </div>
 
             <div className="relative grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {/* Animated SVG Connection Track (Desktop) */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 1000 40"
