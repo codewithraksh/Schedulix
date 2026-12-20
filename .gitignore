@@ -1,0 +1,66 @@
+
+# ==============================
+# PYTHON
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+backend/.venv/
+venv/
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# ==============================
+# DATABASES
+# ==============================
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+schedulix.db*
+backend/data/
+
+# ==============================
+# NODE / FRONTEND
+# ==============================
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+dist/
+build/
+*.local
+
+# ==============================
+# ENVIRONMENT & SECRETS
+# ==============================
+.env
+.env.*
+!.env.example
+!.env.sample
+backend/.env
+*DEMO_FACULTY_CREDENTIALS*
+local_credentials*
+
+# ==============================
+# LOGS & ARTIFACTS
+# ==============================
+*.log
+temp/
+tmp/
+
+# ==============================
+# IDE & OPERATING SYSTEM
+# ==============================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+
+# TypeScript build cache
+*.tsbuildinfo
